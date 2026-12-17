@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Praça de Esportes Macedo · Arquibancada A em realidade aumentada</title>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
+<style>
+  :root { --ink:#16242e; --muted:#5b6b76; --line:#d9e0e4; --bg:#f3f5f6; --accent:#0b6e8f; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; }
+  body { font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg);
+         display:flex; flex-direction:column; }
+  header { padding:14px 16px 10px; background:#fff; border-bottom:1px solid var(--line); }
+  h1 { font-size:18px; margin:0; }
+  header p { margin:2px 0 0; font-size:13px; color:var(--muted); }
+  model-viewer { flex:1; width:100%; min-height:300px; background:linear-gradient(#e9eef1,#f7f8f9); --poster-color:transparent; }
+  .bar { background:#fff; border-top:1px solid var(--line); padding:12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .seg { display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .seg button { flex:1; padding:10px 6px; border:0; background:#fff; font:inherit; font-size:14px; color:var(--muted); }
+  .seg button[aria-pressed=true] { background:var(--ink); color:#fff; font-weight:600; }
+  #ar { display:block; width:100%; margin-top:10px; padding:14px; border:0; border-radius:10px; background:var(--accent);
+        color:#fff; font:inherit; font-size:16px; font-weight:600; }
+  #ar:disabled { background:#9fb0b9; }
+  #msg { margin:8px 0 0; font-size:13px; color:var(--muted); min-height:18px; }
+  #load { position:absolute; left:16px; right:16px; top:50%; text-align:center; color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Praça de Esportes Macedo</h1>
+  <p>Arquibancada A (salas multiuso) · R30 · teste · Piraquara/PR</p>
+</header>
+
+<model-viewer id="mv" src="arquibancada-a-maquete.glb" alt="Modelo 3D da arquibancada A da Praça de Esportes Macedo"
+  camera-controls touch-action="pan-y" camera-orbit="35deg 65deg auto" shadow-intensity="0.6" exposure="1.1"
+  ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor">
+  <div id="load" slot="poster">Carregando o modelo (10 MB)…</div>
+  <span slot="ar-button"></span>
+</model-viewer>
+
+<div class="bar">
+  <div class="seg" role="group" aria-label="Escala na realidade aumentada">
+    <button id="bMaq" aria-pressed="true">Maquete 1:50</button>
+    <button id="bReal" aria-pressed="false">Escala real 1:1</button>
+  </div>
+  <button id="ar" disabled>Ver no meu espaço</button>
+  <p id="msg">Arraste para girar · pince para aproximar</p>
+</div>
+
+<script type="module">
+  const mv = document.getElementById('mv'), ar = document.getElementById('ar'), msg = document.getElementById('msg');
+  const bMaq = document.getElementById('bMaq'), bReal = document.getElementById('bReal');
+  const hint = {
+    maq: 'Maquete: cabe numa mesa (cerca de 64 cm de comprimento).',
+    real: 'Escala real: 32 m de comprimento. Use em área aberta, no local da obra.'
+  };
+  function setMode(real) {
+    bMaq.setAttribute('aria-pressed', String(!real)); bReal.setAttribute('aria-pressed', String(real));
+    const src = real ? 'arquibancada-a-real.glb' : 'arquibancada-a-maquete.glb';
+    if (mv.getAttribute('src') !== src) { ar.disabled = true; mv.setAttribute('src', src); }
+    msg.textContent = real ? hint.real : hint.maq;
+  }
+  bMaq.onclick = () => setMode(false);
+  bReal.onclick = () => setMode(true);
+  mv.addEventListener('load', () => {
+    if (mv.canActivateAR) { ar.disabled = false; }
+    else { ar.disabled = true; msg.textContent = 'Este aparelho ou navegador não abre realidade aumentada. Abra o link no Chrome (Android) ou no Safari (iPhone). O modelo 3D continua disponível acima.'; }
+  });
+  mv.addEventListener('error', () => { msg.textContent = 'Não foi possível carregar o modelo. Verifique a conexão e recarregue a página.'; });
+  ar.onclick = () => mv.activateAR();
+  mv.addEventListener('ar-status', e => {
+    if (e.detail.status === 'failed') msg.textContent = 'A realidade aumentada não abriu neste aparelho. Tente pelo Chrome (Android) ou Safari (iPhone).';
+  });
+</script>
+</body>
+</html>
